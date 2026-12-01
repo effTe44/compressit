@@ -162,8 +162,7 @@ Intégration de FFmpeg (décision prise) :
   - Piège de mesure : la corrélation de luminance n'est pas fiable sur une vidéo très uniforme (scène de nuit, écart-type de 5 contre 20 à 30). Elle avait donné un faux décalage de 150 ms.
 
 ### Prochaines étapes
-0. ~~Valider la compression en arrière-plan~~ ✅. Vérifier que le décalage a disparu avec AAC sur la vidéo de 2:55.
-0b. **Valider la compression en arrière-plan** : lancer une compression, revenir à l'accueil, éteindre l'écran. Vérifier la notification, le résultat et la vitesse.
-1. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle, vitesse écran allumé.
-2. Calculer le VMAF des vidéos produites, sur PC.
-3. Service de premier plan (compression en arrière-plan), « Ouvrir avec / Partager vers », estimation de la taille.
+1. Vérifier que le décalage a disparu avec AAC (vidéo de 2:55, préréglages Équilibré et Taille minimale).
+2. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle.
+3. Calculer le VMAF des vidéos produites, sur PC.
+4. « Ouvrir avec / Partager vers », estimation de la taille, nom de fichier de sortie lisible.
