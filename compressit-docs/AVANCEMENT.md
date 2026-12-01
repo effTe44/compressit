@@ -172,8 +172,29 @@ Intégration de FFmpeg (décision prise) :
   | 480p | 1,08 Mo | 0,95 Mo | 2,86 Mo |
   | 360p | 0,80 Mo | 0,71 Mo | 2,84 Mo |
 
+### Refonte visuelle (Material 3 Expressive)
+- Compose BOM **2026.11.01** (Material 3 Expressive). Il exige `compileSdk` 37.1 (`minorApiLevel = 1`). Thème `MaterialExpressiveTheme` avec les animations « ressort » (`MotionScheme.expressive()`).
+- **En-tête** : grande barre de titre flexible, qui se replie au défilement, avec un sous-titre.
+- **Vidéo** :
+  - sans vidéo, une carte d'accueil (icône sur forme « cookie », bouton « Parcourir mes vidéos ») ;
+  - avec une vidéo, une **miniature** en 16:9 (MediaStore, sinon image à 1 s) avec la durée en pastille, puis le nom, la taille, la définition et le débit.
+- **Préréglages** : grille 2×2 de cartes, chacune avec une icône sur une forme Material (trèfle, cookie, pentagone, étoile). La carte choisie change de couleur, s'arrondit, et sa forme pivote. Les descriptions ont été raccourcies, car la résolution est maintenant choisie à part.
+- **Résolution** : groupe de boutons connectés (`ToggleButton`).
+- **Compression** :
+  - pendant l'encodage, un anneau de progression ondulé avec le pourcentage et la vitesse au centre, et des pastilles pour le temps restant, le temps écoulé et la taille actuelle ;
+  - à la fin, une carte avec le gain en grand et les boutons Ouvrir et Partager ;
+  - en cas d'erreur, une carte d'erreur.
+- **Bouton principal** (Compresser / Annuler) fixé en bas de l'écran.
+- Icônes : `material-icons-core`, complété par 5 icônes Material Symbols définies dans `ui/AppIcons.kt`, pour éviter la bibliothèque étendue (très lourde).
+- **Icône de l'app** : vignette vidéo blanche entre deux flèches de compression, sur un dégradé violet, avec une couche monochrome (icônes à thème). Les `.webp` du modèle de projet ont été supprimés (inutiles avec minSdk 33).
+- La session a été interrompue par manque de RAM pendant la compilation de FFmpeg. `build-ffmpeg.sh` accepte maintenant `JOBS=4` pour limiter le parallélisme.
+
+### Décodeur AV1 (dav1d)
+- FFmpeg intègre maintenant **dav1d 1.5.5** (compilé avec Meson 1.12.1), ce qui lui permet de décoder les sources AV1, y compris les vidéos produites par l'app. **Pas encore testé sur le téléphone.**
+
 ### Prochaines étapes
-1. Vérifier que le décalage a disparu avec AAC (vidéo de 2:55, préréglages Équilibré et Taille minimale).
-2. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle.
-3. Calculer le VMAF des vidéos produites, sur PC.
-4. « Ouvrir avec / Partager vers », estimation de la taille, nom de fichier de sortie lisible.
+1. Essayer la nouvelle interface sur le S23 (thème clair et sombre, petite police et grande police).
+2. Vérifier que le décalage a disparu avec AAC (vidéo de 2:55, préréglages Équilibré et Taille minimale).
+3. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle.
+4. Calculer le VMAF des vidéos produites, sur PC.
+5. « Ouvrir avec / Partager vers », estimation de la taille, nom de fichier de sortie lisible.
