@@ -143,7 +143,19 @@ Intégration de FFmpeg (décision prise) :
 - Bug corrigé : avec `POSIX_SPAWN_SETSIGDEF`, bionic termine l'enfant (code 127) si un `sigaction()` échoue. Or c'était le cas pour SIGKILL et SIGSTOP. L'ensemble de signaux est maintenant limité à 1..31, sans SIGKILL ni SIGSTOP.
 - Défaut connu : avec le Photo Picker, le nom affiché est un identifiant (`1000013126.mp4`) et non le nom réel. Le fichier de sortie s'appelle donc `1000013126_compressit.mp4`. À améliorer, par exemple avec un nom horodaté.
 
+### Compression en arrière-plan (service de premier plan)
+- **`CompressionManager`** (au niveau de l'application, dans `CompressItApp`) exécute la compression. Elle continue donc après la fermeture de l'écran de l'app. Le ViewModel ne fait plus qu'observer son état.
+- **`CompressionService`** est le service de premier plan :
+  - type `mediaProcessing` sur Android 15+, `dataSync` sur Android 13-14 ;
+  - **wake lock partiel** (CPU éveillé écran éteint, 6 h maximum) ;
+  - notification d'avancement (pourcentage, vitesse, temps restant, bouton **Annuler**), mise à jour au plus une fois par seconde ;
+  - à la fin, une notification de résultat (taille avant/après, gain), qui ouvre la vidéo quand on la touche ;
+  - `onTimeout` (Android 15+) annule proprement la compression.
+- Permission de notification demandée au premier appui sur « Compresser ». La compression démarre même si elle est refusée.
+- Bug rencontré sur le S23 (Android 17) : `ServiceCompat.startForeground` transmettait un type de service « none », ce qui provoquait une `InvalidForegroundServiceTypeException` et le plantage de l'app. On appelle maintenant directement `Service.startForeground(id, notif, type)`, disponible depuis l'API 29. **Le correctif est installé, mais pas encore validé sur le téléphone.**
+
 ### Prochaines étapes
+0. **Valider la compression en arrière-plan** : lancer une compression, revenir à l'accueil, éteindre l'écran. Vérifier la notification, le résultat et la vitesse.
 1. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle, vitesse écran allumé.
 2. Calculer le VMAF des vidéos produites, sur PC.
 3. Service de premier plan (compression en arrière-plan), « Ouvrir avec / Partager vers », estimation de la taille.

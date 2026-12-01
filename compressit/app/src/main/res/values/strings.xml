@@ -26,4 +26,11 @@
     <string name="bigger_warning">Le fichier compressé est plus gros que l\'original : la source est probablement déjà très compressée.</string>
     <string name="action_open">Ouvrir</string>
     <string name="action_share">Partager</string>
+
+    <string name="channel_progress">Compression en cours</string>
+    <string name="channel_result">Compressions terminées</string>
+    <string name="notif_starting">Démarrage de la compression…</string>
+    <string name="notif_running_title">Compression de %1$s</string>
+    <string name="notif_done_title">Compression terminée</string>
+    <string name="notif_failed_title">Échec de la compression</string>
 </resources>

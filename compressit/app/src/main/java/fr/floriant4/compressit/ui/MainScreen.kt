@@ -1,6 +1,8 @@
 package fr.floriant4.compressit.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,12 +44,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import fr.floriant4.compressit.JobState
 import fr.floriant4.compressit.MainViewModel
 import fr.floriant4.compressit.R
 import fr.floriant4.compressit.UiState
+import fr.floriant4.compressit.engine.JobState
+import fr.floriant4.compressit.formatDuration
 import fr.floriant4.compressit.engine.Preset
 import fr.floriant4.compressit.engine.VideoInfo
 import java.util.Locale
@@ -56,12 +60,23 @@ import java.util.Locale
 @Composable
 fun MainScreen(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.onVideoSelected(uri)
     }
+    // Permission de notification (Android 13+) : demandée au premier lancement d'une compression.
+    // La compression démarre quelle que soit la réponse ; seule la notification serait masquée.
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { vm.start() }
+    val onCompress = {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) vm.start() else notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 
-    // Écran maintenu allumé pendant la compression : écran éteint, le système bride fortement
-    // le processeur (mesuré sur S23). Un service de premier plan viendra plus tard.
+    // Écran maintenu allumé tant que l'app est visible pendant une compression (plus rapide) ;
+    // en arrière-plan ou écran éteint, CompressionService (wake lock) prend le relais.
     KeepScreenOn(state.isBusy)
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
@@ -78,7 +93,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             })
             PresetSelector(state.preset, enabled = !state.isBusy, onSelect = vm::onPresetSelected)
             Button(
-                onClick = vm::start,
+                onClick = onCompress,
                 enabled = state.video != null && !state.isBusy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.action_compress)) }
@@ -110,6 +125,9 @@ private fun VideoCard(state: UiState, onPick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 else -> VideoSummary(video)
+            }
+            state.videoError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
             OutlinedButton(onClick = onPick, enabled = !state.isBusy) {
                 Text(stringResource(if (video == null) R.string.action_pick else R.string.action_change))
@@ -196,7 +214,7 @@ private fun JobSection(job: JobState, onCancel: () -> Unit) {
             OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
         }
 
-        JobState.Saving -> Row(verticalAlignment = Alignment.CenterVertically) {
+        is JobState.Saving -> Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.padding(end = 12.dp))
             Text(stringResource(R.string.saving))
         }
@@ -206,7 +224,7 @@ private fun JobSection(job: JobState, onCancel: () -> Unit) {
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val gain = if (job.sourceBytes > 0) 100.0 * (1 - job.outputBytes.toDouble() / job.sourceBytes) else 0.0
+                val gain = job.gainPercent
                 Text(
                     "${Formatter.formatFileSize(context, job.sourceBytes)} → " +
                         "${Formatter.formatFileSize(context, job.outputBytes)} " +
@@ -254,13 +272,4 @@ private fun share(context: android.content.Context, uri: Uri) {
         .putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(intent, null))
-}
-
-private fun formatDuration(ms: Long): String {
-    val total = ms / 1000
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
-    return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
-    else String.format(Locale.ROOT, "%d:%02d", m, s)
 }
