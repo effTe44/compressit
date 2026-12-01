@@ -154,8 +154,16 @@ Intégration de FFmpeg (décision prise) :
 - Permission de notification demandée au premier appui sur « Compresser ». La compression démarre même si elle est refusée.
 - Bug rencontré sur le S23 (Android 17) : `ServiceCompat.startForeground` transmettait un type de service « none », ce qui provoquait une `InvalidForegroundServiceTypeException` et le plantage de l'app. On appelle maintenant directement `Service.startForeground(id, notif, type)`, disponible depuis l'API 29. **Le correctif est installé, mais pas encore validé sur le téléphone.**
 
+### Retours de l'utilisateur et corrections (même jour)
+- **Compression en arrière-plan validée** : la notification s'affiche et se met à jour, le résultat arrive. Écran éteint, l'encodage est nettement plus lent (bridage Samsung). L'utilisateur l'accepte, pour garder l'app simple.
+- **Décalage son/image avec les préréglages AV1** (vidéo de 2:55), absent en HEVC.
+  - **Diagnostic** : décodés par FFmpeg, les fichiers sont parfaitement synchronisés : 0 ms au début, à 1 min, à 2 min et à la fin, pour le son (corrélation avec la source) comme pour l'image (corrélation de luminance). Les fichiers de test obtenus en échangeant les pistes désignent le coupable : `TEST_B_hevc_opus` est décalé. **C'est la lecture d'Opus dans un MP4 par le lecteur du téléphone qui pose problème.**
+  - **Correction** : le son des préréglages AV1 passe en **AAC**. Équilibré : 96 kb/s (au lieu d'Opus 64k). Taille minimale : 48 kb/s mono (au lieu d'Opus 32k mono). Le surcoût est d'environ 0,1 à 0,25 Mo par minute.
+  - Piège de mesure : la corrélation de luminance n'est pas fiable sur une vidéo très uniforme (scène de nuit, écart-type de 5 contre 20 à 30). Elle avait donné un faux décalage de 150 ms.
+
 ### Prochaines étapes
-0. **Valider la compression en arrière-plan** : lancer une compression, revenir à l'accueil, éteindre l'écran. Vérifier la notification, le résultat et la vitesse.
+0. ~~Valider la compression en arrière-plan~~ ✅. Vérifier que le décalage a disparu avec AAC sur la vidéo de 2:55.
+0b. **Valider la compression en arrière-plan** : lancer une compression, revenir à l'accueil, éteindre l'écran. Vérifier la notification, le résultat et la vitesse.
 1. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle, vitesse écran allumé.
 2. Calculer le VMAF des vidéos produites, sur PC.
 3. Service de premier plan (compression en arrière-plan), « Ouvrir avec / Partager vers », estimation de la taille.

@@ -6,6 +6,9 @@ import fr.floriant4.compressit.R
 /**
  * Préréglages de compression. Valeurs provisoires issues des premières mesures sur Galaxy S23
  * (voir compressit-docs/AVANCEMENT.md) ; elles seront ajustées après les mesures de qualité (VMAF).
+ *
+ * Son en AAC et non en Opus : Opus dans un MP4 est lu avec un décalage son/image par le lecteur
+ * du téléphone (constaté sur S23 ; le fichier lui-même est synchronisé).
  */
 enum class Preset(
     @param:StringRes val label: Int,
@@ -30,12 +33,12 @@ enum class Preset(
             BALANCED -> {
                 args += videoFilter(maxShortSide = 1080)
                 args += listOf("-c:v", "libsvtav1", "-preset", "10", "-crf", "35", "-pix_fmt", "yuv420p")
-                args += listOf("-c:a", "libopus", "-b:a", "64k")
+                args += listOf("-c:a", "aac", "-b:a", "96k")
             }
             SMALLEST -> {
                 args += videoFilter(maxShortSide = 720)
                 args += listOf("-c:v", "libsvtav1", "-preset", "10", "-crf", "42", "-pix_fmt", "yuv420p")
-                args += listOf("-c:a", "libopus", "-b:a", "32k", "-ac", "1")
+                args += listOf("-c:a", "aac", "-b:a", "48k", "-ac", "1")
             }
             COMPATIBLE -> {
                 args += videoFilter(maxShortSide = 1080)

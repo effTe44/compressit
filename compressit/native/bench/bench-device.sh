@@ -29,14 +29,14 @@ ADB="${ADB:-adb}"
 SCALE_1080="scale=if(gt(iw\\,ih)\\,-2\\,min(1080\\,iw)):if(gt(iw\\,ih)\\,min(1080\\,ih)\\,-2):flags=bicubic"
 SCALE_720="scale=if(gt(iw\\,ih)\\,-2\\,min(720\\,iw)):if(gt(iw\\,ih)\\,min(720\\,ih)\\,-2):flags=bicubic"
 FPS30="fps=min(30\\,source_fps)"
-OPUS64="-c:a libopus -b:a 64k"
+AAC96="-c:a aac -b:a 96k"   # pas d'Opus : décalage son/image dans les lecteurs (Opus dans MP4)
 
 # nom | options d'entrée (décodeur) | options de sortie
 declare -A CFG_IN CFG_OUT
-CFG_OUT[av1_p8]="-vf '$SCALE_1080,$FPS30' -c:v libsvtav1 -preset 8 -crf 35 -pix_fmt yuv420p $OPUS64"
-CFG_OUT[av1_p10]="-vf '$SCALE_1080,$FPS30' -c:v libsvtav1 -preset 10 -crf 35 -pix_fmt yuv420p $OPUS64"
-CFG_OUT[av1_p12]="-vf '$SCALE_1080,$FPS30' -c:v libsvtav1 -preset 12 -crf 35 -pix_fmt yuv420p $OPUS64"
-CFG_OUT[av1_p10_720]="-vf '$SCALE_720,$FPS30' -c:v libsvtav1 -preset 10 -crf 42 -pix_fmt yuv420p -c:a libopus -b:a 32k -ac 1"
+CFG_OUT[av1_p8]="-vf '$SCALE_1080,$FPS30' -c:v libsvtav1 -preset 8 -crf 35 -pix_fmt yuv420p $AAC96"
+CFG_OUT[av1_p10]="-vf '$SCALE_1080,$FPS30' -c:v libsvtav1 -preset 10 -crf 35 -pix_fmt yuv420p $AAC96"
+CFG_OUT[av1_p12]="-vf '$SCALE_1080,$FPS30' -c:v libsvtav1 -preset 12 -crf 35 -pix_fmt yuv420p $AAC96"
+CFG_OUT[av1_p10_720]="-vf '$SCALE_720,$FPS30' -c:v libsvtav1 -preset 10 -crf 42 -pix_fmt yuv420p -c:a aac -b:a 48k -ac 1"
 CFG_OUT[x265_fast]="-vf '$SCALE_1080,$FPS30' -c:v libx265 -preset fast -crf 28 -pix_fmt yuv420p -tag:v hvc1 -c:a aac -b:a 96k"
 CFG_OUT[x265_medium]="-vf '$SCALE_1080,$FPS30' -c:v libx265 -preset medium -crf 28 -pix_fmt yuv420p -tag:v hvc1 -c:a aac -b:a 96k"
 CFG_OUT[hevc_hw]="-vf '$SCALE_1080,$FPS30,format=nv12' -c:v hevc_mediacodec -b:v 2500k -tag:v hvc1 -c:a aac -b:a 96k"
