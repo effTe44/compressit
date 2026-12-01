@@ -8,6 +8,7 @@ android {
     compileSdk {
         version = release(37)
     }
+    ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "fr.floriant4.compressit"
@@ -17,6 +18,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            // Seule architecture visée (téléphones récents) ; FFmpeg n'est compilé que pour elle.
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
@@ -34,6 +40,50 @@ android {
     buildFeatures {
         compose = true
     }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
+    }
+    packaging {
+        jniLibs {
+            // L'exécutable FFmpeg (libffmpeg.so) doit être extrait sur le disque à l'installation
+            // pour pouvoir être lancé depuis nativeLibraryDir.
+            useLegacyPackaging = true
+        }
+    }
+}
+
+/**
+ * Copie l'exécutable FFmpeg compilé par native/build-ffmpeg.sh dans les jniLibs générées,
+ * sous le nom libffmpeg.so (seuls les fichiers lib*.so sont extraits à l'installation).
+ */
+abstract class CopyFfmpegExecutable : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val ffmpegBinary: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val src = ffmpegBinary.get().asFile
+        val dest = outputDir.get().dir("arm64-v8a").asFile.apply { mkdirs() }
+        src.copyTo(File(dest, "libffmpeg.so"), overwrite = true)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val copyFfmpeg = tasks.register<CopyFfmpegExecutable>(
+            "copyFfmpeg${variant.name.replaceFirstChar { it.uppercase() }}",
+        ) {
+            ffmpegBinary.set(rootProject.layout.projectDirectory.file("native/out/arm64-v8a/bin/ffmpeg"))
+        }
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(copyFfmpeg, CopyFfmpegExecutable::outputDir)
+    }
 }
 
 dependencies {
@@ -45,6 +95,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

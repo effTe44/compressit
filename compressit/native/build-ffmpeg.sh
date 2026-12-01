@@ -117,6 +117,13 @@ build_x265() {
         "$SRC_DIR/x265/source/CMakeLists.txt"
     grep -q 'X265_ASM_TARGET_ARGS' "$SRC_DIR/x265/source/CMakeLists.txt" \
         || { echo "Patch x265 (ARM_ARGS) non appliqué" >&2; exit 1; }
+    # La détection des extensions CPU à l'exécution (getauxval, dotprod/i8mm/SVE2) marche
+    # sous Android (__linux__ est défini) mais CMake la désactive pour CMAKE_SYSTEM_NAME=Android.
+    # Sans elle, seuls les noyaux NEON de base sont compilés.
+    sed -i 's/MATCHES "Linux|Darwin|Windows")/MATCHES "Linux|Android|Darwin|Windows")/' \
+        "$SRC_DIR/x265/source/CMakeLists.txt"
+    grep -q 'Linux|Android|Darwin|Windows' "$SRC_DIR/x265/source/CMakeLists.txt" \
+        || { echo "Patch x265 (détection CPU) non appliqué" >&2; exit 1; }
     cmake -S "$SRC_DIR/x265/source" -B "$BUILD_DIR/x265" "${CMAKE_ANDROID_ARGS[@]}" \
         -DENABLE_SHARED=OFF -DENABLE_CLI=OFF -DENABLE_PIC=ON \
         -DENABLE_LIBNUMA=OFF -DENABLE_ASSEMBLY=ON \

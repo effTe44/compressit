@@ -8,6 +8,7 @@ La configuration est **GPL** à cause de x265. Les sources sont téléchargées 
 | `versions.sh` | Versions et SHA-256 des sources, versions du NDK et de CMake |
 | `build-ffmpeg.sh` | Télécharge, compile et installe dans `out/arm64-v8a/` |
 | `bench/bench-device.sh` | Mesures sur téléphone via adb (temps, vitesse, taille par encodeur et preset) |
+| `build-host-vmaf.sh` | FFmpeg d'analyse pour le PC (libvmaf + dav1d) → `out/host/bin/ffmpeg` |
 
 ## Prérequis
 
@@ -29,13 +30,21 @@ Résultat dans `out/arm64-v8a/` :
 
 Encodeurs utiles activés : `libsvtav1`, `libx265`, `libopus`, `aac`, `h264_mediacodec`, `hevc_mediacodec` (matériels).
 
+## Utilisation par l'application
+
+L'exécutable `out/arm64-v8a/bin/ffmpeg` est copié par Gradle dans l'APK sous le nom
+`lib/arm64-v8a/libffmpeg.so`, via la tâche `copyFfmpeg<Variant>` d'`app/build.gradle.kts`.
+**Il faut donc lancer `native/build-ffmpeg.sh` avant le premier build de l'application.**
+L'app le lance dans un processus séparé (`app/src/main/cpp/process_spawn.c`).
+
 ## Particularités du build
 
 - **Alignement 16 Ko** (`-Wl,-z,max-page-size=16384`), exigé par Google Play pour Android 15+.
 - **libc++ liée statiquement** (`-static-libstdc++`) : pas de `libc++_shared.so` à embarquer. Les seules dépendances dynamiques sont des bibliothèques système : libc, libm, libdl, libz, libandroid, libmediandk.
-- **Deux correctifs appliqués à x265**, automatiquement dans le script :
+- **Trois correctifs appliqués à x265**, automatiquement dans le script :
   1. Ses fichiers assembleur `.S` sont compilés par une commande personnalisée qui oublie la cible Android. On l'ajoute avec `X265_ASM_TARGET_ARGS`.
-  2. Le fichier `x265.pc` généré est invalide sous Android. Son champ `Libs.private` est réécrit.
+  2. Sa détection des extensions CPU à l'exécution (`getauxval`) est désactivée par CMake pour `CMAKE_SYSTEM_NAME=Android`. Elle est réactivée, sinon seuls les noyaux NEON de base sont compilés.
+  3. Le fichier `x265.pc` généré est invalide sous Android. Son champ `Libs.private` est réécrit.
 - `--disable-autodetect` : rien n'est détecté depuis la machine hôte. Tout est activé explicitement.
 
 ## Mesures sur téléphone

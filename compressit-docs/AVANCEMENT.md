@@ -78,3 +78,71 @@ Ce dossier (`compressit-docs/`) regroupe les études, les décisions et le suivi
 - Dépôt initialisé à la racine (`/mnt/dataext4/projects/compressit`, branche `main`), avec le code et la documentation.
 - Licence **GPL v3** (`LICENSE`).
 - Commit initial `f52a49d`. Pas encore de dépôt distant.
+
+---
+
+## 2026-12-01 (suite) : premières mesures sur le S23, VMAF sur PC, interface v0
+
+### Mesures sur le Galaxy S23 (SM-S911B, Android 17), via adb
+FFmpeg 9.1 fonctionne sur le téléphone. Vidéo de test : `Movies/brutofficiel_…mp4`, un clip de réseau social **déjà très compressé** (80 s, 720×1280, H.264 à 1,4 Mb/s, 13,8 Mo).
+
+| Config | Taille | Gain | Temps |
+|---|---|---|---|
+| AV1 preset 8, CRF 35 | 10,9 Mo | −21 % | 56 s |
+| **AV1 preset 10, CRF 35** | 10,6 Mo | −23 % | **16 s (5,2× le temps réel)** |
+| AV1 preset 12, CRF 35 | 10,8 Mo | −22 % | 15 s |
+| AV1 preset 10, CRF 42, Opus 32 kb/s mono | 6,5 Mo | −53 % | 16 s |
+| x265 fast, CRF 28 | 8,5 Mo | −39 % | 166 s ⚠️ |
+| x265 medium, CRF 28 | 8,7 Mo | −37 % | 82 s ⚠️ |
+| HEVC matériel, 2,5 Mb/s fixe | 25,9 Mo | **+87 %** | 4 s (20×) |
+
+⚠️ Les temps ne sont **pas fiables** : le téléphone était sur batterie (38 %) et passé en veille (`Dozing`) pendant les mesures, et Samsung bride alors fortement le processeur. Les tailles sont fiables.
+
+Ce qu'on retient :
+- **SVT-AV1 preset 10** est le bon réglage par défaut : aussi compact que le preset 8, mais bien plus rapide.
+- Le −53 % ne vient **pas** d'une baisse de résolution (la source est déjà en 720p). Il vient d'un CRF plus élevé, donc d'une qualité plus basse. **À valider en VMAF.**
+- L'**encodeur matériel à débit fixe grossit une vidéo déjà compressée**. Le préréglage « Rapide » calcule donc son débit à partir de celui de la source (environ 45 %, avec un plafond).
+- On ne peut pas comparer AV1 et x265 sur la seule taille : leurs CRF ne donnent pas la même qualité.
+- **Écran éteint, l'encodage est fortement ralenti.** L'app garde l'écran allumé pendant la compression ; un service de premier plan avec wake lock viendra ensuite, et il faudra le tester chez Samsung.
+- Le Snapdragon 8 Gen 2 **n'expose pas SVE/SVE2**. SVT-AV1 utilise au mieux `neon_i8mm`, et x265 `NEON + DotProd + I8MM`.
+
+Corrections faites pendant ces tests :
+- **x265** : la détection des extensions CPU à l'exécution était désactivée par CMake sous Android, si bien que seul NEON de base était compilé. Corrigé dans `build-ffmpeg.sh`.
+- **`bench-device.sh`** :
+  - échappement des filtres pour le shell distant ;
+  - CSV forcé en locale C, pour avoir des points décimaux ;
+  - décodeur matériel choisi d'après le codec de la source.
+
+### FFmpeg d'analyse sur PC (VMAF)
+- Script `native/build-host-vmaf.sh` : il compile FFmpeg 9.1, libvmaf 3.2.1 et dav1d 1.5.5 pour Linux x86_64, sans assembleur x86 (nasm absent).
+- Meson 1.12.1 est téléchargé et lancé depuis ses sources, sans rien installer sur le système.
+- Résultat dans `native/out/host/bin/ffmpeg`, avec les filtres `libvmaf`, `xpsnr`, `ssim` et `psnr`.
+
+### Application v0 (interface de base)
+Écran unique en Compose :
+- **choix d'une vidéo** avec le Photo Picker : nom, taille, durée, résolution et débit ;
+- **choix d'un préréglage** :
+  - Équilibré : AV1 CRF 35, 1080p max ;
+  - Taille minimale : AV1 CRF 42, 720p, mono 32 kb/s ;
+  - Compatible : x265 ;
+  - Rapide : HEVC matériel avec débit calculé ;
+- **compression** avec affichage de l'avancement : pourcentage, vitesse, temps écoulé et restant, taille courante, bouton Annuler ;
+- **résultat** : avant/après, gain, boutons Ouvrir et Partager. L'écran reste allumé pendant la compression.
+
+Intégration de FFmpeg (décision prise) :
+- L'**exécutable** FFmpeg est embarqué sous le nom `lib/arm64-v8a/libffmpeg.so`. Une tâche Gradle le copie depuis `native/out` et `useLegacyPackaging = true` le fait extraire à l'installation.
+- Il est lancé dans un **processus séparé** par un petit helper JNI (`app/src/main/cpp/process_spawn.c`, `posix_spawn`).
+- La vidéo choisie est transmise **sans copie** : le descripteur ouvert par `ContentResolver` est hérité par FFmpeg sous le numéro 3, et FFmpeg le lit avec `-fd 3 -i fd:`.
+- La progression est lue sur `-progress pipe:1` (stdout), et le journal sur stderr (les 40 dernières lignes s'affichent en cas d'erreur).
+- L'annulation tue le processus (SIGKILL).
+- La sortie est écrite dans le cache de l'app, puis copiée dans `Movies/CompressIt/<nom>_compressit.mp4` via MediaStore (aucune permission requise).
+- Fichiers Kotlin :
+  - `engine/NativeProcess.kt`, `FfmpegRunner.kt`, `VideoInfo.kt`, `Preset.kt`, `MediaStoreSaver.kt` ;
+  - `MainViewModel.kt` et `ui/MainScreen.kt`.
+- L'APK debug se construit. **L'app n'a pas encore été installée** : la connexion adb sans fil a été perdue.
+
+### Prochaines étapes
+1. Installer l'app sur le S23 et faire un premier essai de bout en bout.
+2. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle, vitesse écran allumé.
+3. Calculer le VMAF des vidéos produites, sur PC.
+4. Service de premier plan (compression en arrière-plan), « Ouvrir avec / Partager vers », estimation de la taille.
