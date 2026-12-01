@@ -94,11 +94,16 @@ Java_fr_floriant4_compressit_engine_NativeProcess_spawn(JNIEnv *env, jclass claz
 
     // Masque de signaux vide et gestionnaires par défaut (le runtime Java en bloque certains),
     // et nouveau groupe de processus.
-    sigset_t empty, all;
+    // Attention : bionic termine l'enfant (code 127) si un sigaction() échoue ; on exclut donc
+    // SIGKILL/SIGSTOP (non modifiables) et les signaux temps réel réservés à libc.
+    sigset_t empty, defaults;
     sigemptyset(&empty);
-    sigfillset(&all);
+    sigemptyset(&defaults);
+    for (int s = 1; s < 32; s++) {
+        if (s != SIGKILL && s != SIGSTOP) sigaddset(&defaults, s);
+    }
     posix_spawnattr_setsigmask(&attr, &empty);
-    posix_spawnattr_setsigdefault(&attr, &all);
+    posix_spawnattr_setsigdefault(&attr, &defaults);
     posix_spawnattr_setpgroup(&attr, 0);
     posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF |
                                     POSIX_SPAWN_SETPGROUP);

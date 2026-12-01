@@ -139,10 +139,11 @@ Intégration de FFmpeg (décision prise) :
 - Fichiers Kotlin :
   - `engine/NativeProcess.kt`, `FfmpegRunner.kt`, `VideoInfo.kt`, `Preset.kt`, `MediaStoreSaver.kt` ;
   - `MainViewModel.kt` et `ui/MainScreen.kt`.
-- L'APK debug se construit. **L'app n'a pas encore été installée** : la connexion adb sans fil a été perdue.
+- **Premier essai de bout en bout sur le S23 réussi.** Même vidéo (80 s, 720p), préréglage Équilibré : 13,82 Mo → **10,62 Mo (−23 %) en 11 s, soit 8,2× le temps réel, écran allumé**. À comparer avec 16 s via adb écran éteint ; la taille est identique. Le fichier est bien enregistré dans `Movies/CompressIt/`.
+- Bug corrigé : avec `POSIX_SPAWN_SETSIGDEF`, bionic termine l'enfant (code 127) si un `sigaction()` échoue. Or c'était le cas pour SIGKILL et SIGSTOP. L'ensemble de signaux est maintenant limité à 1..31, sans SIGKILL ni SIGSTOP.
+- Défaut connu : avec le Photo Picker, le nom affiché est un identifiant (`1000013126.mp4`) et non le nom réel. Le fichier de sortie s'appelle donc `1000013126_compressit.mp4`. À améliorer, par exemple avec un nom horodaté.
 
 ### Prochaines étapes
-1. Installer l'app sur le S23 et faire un premier essai de bout en bout.
-2. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle, vitesse écran allumé.
-3. Calculer le VMAF des vidéos produites, sur PC.
-4. Service de premier plan (compression en arrière-plan), « Ouvrir avec / Partager vers », estimation de la taille.
+1. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle, vitesse écran allumé.
+2. Calculer le VMAF des vidéos produites, sur PC.
+3. Service de premier plan (compression en arrière-plan), « Ouvrir avec / Partager vers », estimation de la taille.
