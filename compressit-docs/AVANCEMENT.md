@@ -73,3 +73,8 @@ Ce dossier (`compressit-docs/`) regroupe les études, les décisions et le suivi
 
    L'autre possibilité est d'intégrer `fftools` en bibliothèque JNI. Elle sera étudiée dans un document séparé.
 4. Réduire la taille du binaire (`--disable-everything` puis activer seulement les composants utiles).
+
+### Dépôt git
+- Dépôt initialisé à la racine (`/mnt/dataext4/projects/compressit`, branche `main`), avec le code et la documentation.
+- Licence **GPL v3** (`LICENSE`).
+- Commit initial `f52a49d`. Pas encore de dépôt distant.
