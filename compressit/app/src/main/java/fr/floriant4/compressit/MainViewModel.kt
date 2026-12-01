@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.floriant4.compressit.engine.JobState
+import fr.floriant4.compressit.engine.MaxResolution
 import fr.floriant4.compressit.engine.Preset
 import fr.floriant4.compressit.engine.VideoInfo
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ data class UiState(
     val loadingVideo: Boolean = false,
     val videoError: String? = null,
     val preset: Preset = Preset.BALANCED,
+    val resolution: MaxResolution = Preset.BALANCED.defaultResolution,
     val job: JobState = JobState.Idle,
 ) {
     val isBusy: Boolean get() = job.isBusy
@@ -53,13 +55,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun onPresetSelected(preset: Preset) {
         if (manager.state.value.isBusy) return
         manager.clearResult()
-        selection.update { it.copy(preset = preset) }
+        selection.update { it.copy(preset = preset, resolution = preset.defaultResolution) }
+    }
+
+    fun onResolutionSelected(resolution: MaxResolution) {
+        if (manager.state.value.isBusy) return
+        manager.clearResult()
+        selection.update { it.copy(resolution = resolution) }
     }
 
     fun start() {
         val sel = selection.value
         val video = sel.video ?: return
-        manager.start(video, sel.preset)
+        manager.start(video, sel.preset, sel.resolution)
     }
 
     fun cancel() = manager.cancel()

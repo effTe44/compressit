@@ -161,6 +161,17 @@ Intégration de FFmpeg (décision prise) :
   - **Correction** : le son des préréglages AV1 passe en **AAC**. Équilibré : 96 kb/s (au lieu d'Opus 64k). Taille minimale : 48 kb/s mono (au lieu d'Opus 32k mono). Le surcoût est d'environ 0,1 à 0,25 Mo par minute.
   - Piège de mesure : la corrélation de luminance n'est pas fiable sur une vidéo très uniforme (scène de nuit, écart-type de 5 contre 20 à 30). Elle avait donné un faux décalage de 150 ms.
 
+### Résolutions 480p et 360p
+- La résolution est maintenant **séparée du préréglage**, avec une rangée de boutons **1080p · 720p · 480p · 360p**. Choisir un préréglage sélectionne sa résolution par défaut (Équilibré 1080p, Taille minimale 720p, Compatible 1080p, Rapide 1080p), et on peut la changer ensuite. AV1, x265 et HEVC matériel sont ainsi disponibles dans toutes les résolutions, sans multiplier les préréglages.
+- La vidéo n'est jamais agrandie. Si la source est déjà plus petite que la résolution choisie, un message l'indique.
+- HEVC matériel : le plafond de débit dépend de la résolution de sortie (1080p : 4 Mb/s, 720p : 2 Mb/s, 480p : 1 Mb/s, 360p : 600 kb/s).
+- Test des trois encodeurs sur le S23 via adb, sur 30 s de la vidéo de 2:55 (720×1280, déjà compressée). Tout fonctionne en 854×480 et 640×360 :
+
+  | | AV1 CRF 42 | x265 CRF 28 | HEVC matériel 700 kb/s |
+  |---|---|---|---|
+  | 480p | 1,08 Mo | 0,95 Mo | 2,86 Mo |
+  | 360p | 0,80 Mo | 0,71 Mo | 2,84 Mo |
+
 ### Prochaines étapes
 1. Vérifier que le décalage a disparu avec AAC (vidéo de 2:55, préréglages Équilibré et Taille minimale).
 2. Tests par l'utilisateur depuis l'app : vidéos de l'appareil photo, qualité visuelle.

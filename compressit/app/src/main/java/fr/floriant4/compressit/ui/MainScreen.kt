@@ -25,6 +25,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,6 +53,7 @@ import fr.floriant4.compressit.R
 import fr.floriant4.compressit.UiState
 import fr.floriant4.compressit.engine.JobState
 import fr.floriant4.compressit.formatDuration
+import fr.floriant4.compressit.engine.MaxResolution
 import fr.floriant4.compressit.engine.Preset
 import fr.floriant4.compressit.engine.VideoInfo
 import java.util.Locale
@@ -92,6 +94,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
             })
             PresetSelector(state.preset, enabled = !state.isBusy, onSelect = vm::onPresetSelected)
+            ResolutionSelector(
+                selected = state.resolution,
+                sourceShortSide = state.video?.shortSide,
+                enabled = !state.isBusy,
+                onSelect = vm::onResolutionSelected,
+            )
             Button(
                 onClick = onCompress,
                 enabled = state.video != null && !state.isBusy,
@@ -181,6 +189,36 @@ private fun PresetSelector(selected: Preset, enabled: Boolean, onSelect: (Preset
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ResolutionSelector(
+    selected: MaxResolution,
+    sourceShortSide: Int?,
+    enabled: Boolean,
+    onSelect: (MaxResolution) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.section_resolution), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MaxResolution.entries.forEach { res ->
+                FilterChip(
+                    selected = res == selected,
+                    onClick = { onSelect(res) },
+                    enabled = enabled,
+                    label = { Text(res.label) },
+                )
+            }
+        }
+        // La vidéo n'est jamais agrandie : le signaler si la source est déjà plus petite.
+        if (sourceShortSide != null && sourceShortSide <= selected.shortSide) {
+            Text(
+                stringResource(R.string.resolution_kept, sourceShortSide),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

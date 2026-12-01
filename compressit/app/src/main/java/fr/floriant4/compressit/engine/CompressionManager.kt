@@ -63,7 +63,7 @@ class CompressionManager(private val app: Application) {
     val state: StateFlow<JobState> = _state.asStateFlow()
 
     @MainThread
-    fun start(video: VideoInfo, preset: Preset) {
+    fun start(video: VideoInfo, preset: Preset, resolution: MaxResolution) {
         if (_state.value.isBusy) return
         val tmp = File(app.cacheDir, "compress-output.mp4")
         val started = SystemClock.elapsedRealtime()
@@ -76,7 +76,7 @@ class CompressionManager(private val app: Application) {
                     val pfd = app.contentResolver.openFileDescriptor(video.uri, "r")
                         ?: error("Impossible d'ouvrir la vidéo")
                     pfd.use {
-                        val args = runner.inputFdArgs(0) + preset.outputArgs(video) + listOf("-y", tmp.absolutePath)
+                        val args = runner.inputFdArgs(0) + preset.outputArgs(video, resolution) + listOf("-y", tmp.absolutePath)
                         runner.run(args, listOf(it)) { p ->
                             val elapsed = SystemClock.elapsedRealtime() - started
                             val fraction = if (video.durationMs > 0) {
