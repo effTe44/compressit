@@ -2,6 +2,8 @@ package fr.floriant4.compressit
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import fr.floriant4.compressit.engine.JobState
@@ -20,6 +22,7 @@ import kotlinx.coroutines.withContext
 
 data class UiState(
     val video: VideoInfo? = null,
+    val thumbnail: ImageBitmap? = null,
     val loadingVideo: Boolean = false,
     val videoError: String? = null,
     val preset: Preset = Preset.BALANCED,
@@ -42,10 +45,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         manager.clearResult()
         selection.update { it.copy(loadingVideo = true, videoError = null) }
         viewModelScope.launch {
-            val result = runCatching { withContext(Dispatchers.IO) { VideoInfo.read(getApplication(), uri) } }
+            val app = getApplication<Application>()
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    VideoInfo.read(app, uri) to VideoInfo.loadThumbnail(app, uri)?.asImageBitmap()
+                }
+            }
             selection.update {
                 result.fold(
-                    onSuccess = { info -> it.copy(video = info, loadingVideo = false) },
+                    onSuccess = { (info, thumb) -> it.copy(video = info, thumbnail = thumb, loadingVideo = false) },
                     onFailure = { e -> it.copy(loadingVideo = false, videoError = "Vidéo illisible : ${e.message}") },
                 )
             }

@@ -1,29 +1,29 @@
 <resources>
     <string name="app_name">CompressIt</string>
+    <string name="tagline">Des vidéos plus légères, compressées sur votre téléphone</string>
 
-    <string name="section_video">Vidéo</string>
-    <string name="no_video">Aucune vidéo sélectionnée</string>
-    <string name="action_pick">Choisir une vidéo</string>
-    <string name="action_change">Changer de vidéo</string>
+    <string name="empty_title">Choisissez une vidéo</string>
+    <string name="empty_text">L\'original n\'est jamais modifié : une copie compressée est enregistrée dans Movies/CompressIt.</string>
+    <string name="action_browse">Parcourir mes vidéos</string>
+    <string name="action_change">Changer</string>
 
     <string name="section_preset">Préréglage</string>
     <string name="preset_balanced">Équilibré</string>
-    <string name="preset_balanced_desc">AV1 · bonne qualité · son 96 kb/s · 1080p par défaut</string>
+    <string name="preset_balanced_desc">AV1 · bonne qualité</string>
     <string name="preset_smallest">Taille minimale</string>
-    <string name="preset_smallest_desc">AV1 · qualité réduite · son mono 48 kb/s · 720p par défaut</string>
+    <string name="preset_smallest_desc">AV1 · le plus léger</string>
     <string name="preset_compatible">Compatible</string>
-    <string name="preset_compatible_desc">HEVC (x265) · lisible presque partout · plus lent</string>
+    <string name="preset_compatible_desc">HEVC · lisible partout</string>
     <string name="preset_fast">Rapide</string>
-    <string name="preset_fast_desc">HEVC matériel · très rapide, fichiers plus gros</string>
+    <string name="preset_fast_desc">HEVC matériel · express</string>
 
     <string name="section_resolution">Résolution maximale</string>
     <string name="resolution_kept">La source fait %1$dp : sa résolution est conservée (pas d\'agrandissement).</string>
 
     <string name="action_compress">Compresser</string>
     <string name="action_cancel">Annuler</string>
-    <string name="elapsed">écoulé %1$s</string>
-    <string name="remaining">reste ~%1$s</string>
-    <string name="current_size">Taille actuelle : %1$s</string>
+    <string name="elapsed">Écoulé %1$s</string>
+    <string name="remaining">Reste ~%1$s</string>
     <string name="saving">Enregistrement dans Movies/CompressIt…</string>
     <string name="done_in">Terminé en %1$s · enregistré dans Movies/CompressIt</string>
     <string name="bigger_warning">Le fichier compressé est plus gros que l\'original : la source est probablement déjà très compressée.</string>

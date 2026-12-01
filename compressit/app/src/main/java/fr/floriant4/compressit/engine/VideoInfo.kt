@@ -1,9 +1,11 @@
 package fr.floriant4.compressit.engine
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Size
 
 /** Informations sur la vidéo source, lues sans décodage. */
 data class VideoInfo(
@@ -57,5 +59,18 @@ data class VideoInfo(
                 retriever.release()
             }
         }
+    
+        /** Miniature de la vidéo (MediaStore si possible, sinon image extraite à 1 s), ou null. */
+        fun loadThumbnail(context: Context, uri: Uri, size: Int = 640): Bitmap? =
+            runCatching { context.contentResolver.loadThumbnail(uri, Size(size, size), null) }.getOrNull()
+                ?: runCatching {
+                    val r = MediaMetadataRetriever()
+                    try {
+                        r.setDataSource(context, uri)
+                        r.getScaledFrameAtTime(1_000_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, size, size)
+                    } finally {
+                        r.release()
+                    }
+                }.getOrNull()
     }
 }
