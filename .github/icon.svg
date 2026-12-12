@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="128" height="128">
+  <!-- Generated from app/src/main/res/drawable/ic_launcher_{background,foreground}.xml -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F3BD6"/>
+      <stop offset="1" stop-color="#B04FD8"/>
+    </linearGradient>
+    <clipPath id="mask"><rect x="18" y="18" width="72" height="72" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#mask)">
+    <rect width="108" height="108" fill="url(#bg)"/>
+    <path fill="#FFF" fill-rule="evenodd" d="M37,41h34a6,6 0,0 1,6 6v14a6,6 0,0 1,-6 6h-34a6,6 0,0 1,-6 -6v-14a6,6 0,0 1,6 -6z M50,47.5v13l10.5,-6.5z"/>
+    <path fill="#FFF" stroke="#FFF" stroke-width="3" stroke-linejoin="round" d="M44,27.5h20l-10,8.5z M44,80.5h20l-10,-8.5z"/>
+  </g>
+</svg>

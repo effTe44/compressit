@@ -28,8 +28,24 @@ android {
         }
     }
 
+    // Signature release optionnelle, fournie par l'environnement (CI ou local) :
+    // COMPRESSIT_KEYSTORE (chemin du .jks), COMPRESSIT_KEYSTORE_PASSWORD,
+    // COMPRESSIT_KEY_ALIAS, COMPRESSIT_KEY_PASSWORD. Sans elle, l'APK release n'est pas signé.
+    val releaseKeystore = System.getenv("COMPRESSIT_KEYSTORE")?.takeIf { it.isNotBlank() }?.let(::file)
+    if (releaseKeystore != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("COMPRESSIT_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("COMPRESSIT_KEY_ALIAS")
+                keyPassword = System.getenv("COMPRESSIT_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

@@ -62,6 +62,16 @@ Ce dossier (`compressit-docs/`) regroupe les études, les décisions et le suivi
 - FFmpeg 9.1 inclut les protocoles `fd:` et `android_content` (lecture directe des URI `content://`). Ils serviront pour « Ouvrir avec ».
 - ❗ **Pas encore testé sur un appareil** : le S23 n'est pas branché.
 
+### Compilation de l'APK sur GitHub
+- Workflow `.github/workflows/apk.yml` (GitHub Actions, Ubuntu 24.04). Il se lance sur un push vers `main`, sur une pull request ou à la main (« Run workflow »).
+  - Installe le NDK, CMake et la plateforme 37.1 aux versions de `native/versions.sh`.
+  - Compile FFmpeg avec `native/build-ffmpeg.sh`. L'exécutable est **mis en cache** et n'est recompilé que si `versions.sh` ou `build-ffmpeg.sh` changent. `ANDROID_NDK_HOME` est vidé, car le runner le fait pointer vers un autre NDK.
+  - Compile l'APK et le met dans les « Artifacts » du run.
+- **Tag `v*`** (ex. `git tag v1.0 && git push origin v1.0`) : l'APK est aussi publié dans une **Release** GitHub.
+- **Signature** : `app/build.gradle.kts` lit une signature release optionnelle dans les variables `COMPRESSIT_KEYSTORE`, `COMPRESSIT_KEYSTORE_PASSWORD`, `COMPRESSIT_KEY_ALIAS` et `COMPRESSIT_KEY_PASSWORD`. Dans GitHub, elle vient des secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` et `KEY_PASSWORD`. Sans ces secrets, le workflow produit un APK **debug**, signé avec une clé jetable différente à chaque run : il faut alors désinstaller l'app avant chaque mise à jour.
+- Vérifié en local : `assembleRelease` avec une clé de test donne un APK signé (V2) de 16 Mo, qui contient `libffmpeg.so`.
+- **README** en anglais à la racine du dépôt : icône (`.github/icon.svg`, tirée des drawables de l'icône adaptative), présentation, lien vers la dernière release, fonctionnement et compilation.
+
 ### Prochaines étapes
 1. **Brancher le S23** (débogage USB), filmer 2 ou 3 vidéos de test et lancer `native/bench/bench-device.sh`.
 2. Analyser les mesures et fixer les préréglages. Calculer le VMAF sur PC à partir des sorties récupérées avec `PULL=1`.

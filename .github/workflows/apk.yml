@@ -1,0 +1,114 @@
+# Compile l'APK de CompressIt (arm64-v8a).
+#
+# - push sur main, pull request ou lancement manuel : APK disponible dans les « Artifacts » du run ;
+# - push d'un tag v* (ex. v1.0) : l'APK est aussi publié dans une Release GitHub.
+#
+# Signature : si les secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS et KEY_PASSWORD
+# sont définis (Settings > Secrets and variables > Actions), on produit un APK release signé.
+# Sinon, un APK debug (signé avec une clé debug jetable, différente à chaque run).
+
+name: APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: compressit
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      # Toolchain du démon Gradle (gradle/gradle-daemon-jvm.properties) : JDK 25.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Paquets du SDK Android (NDK, CMake, plateforme)
+        run: |
+          source native/versions.sh
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" --install "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" "platforms;android-37.1" > /dev/null
+
+      # FFmpeg + codecs : ~15 min sur un runner GitHub ; on ne recompile que si le script
+      # ou les versions changent. Seul l'exécutable ffmpeg est utilisé par l'APK.
+      - name: Cache FFmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v6
+        with:
+          path: compressit/native/out/arm64-v8a/bin/ffmpeg
+          key: ffmpeg-arm64-v8a-${{ hashFiles('compressit/native/versions.sh', 'compressit/native/build-ffmpeg.sh') }}
+
+      - name: Compilation de FFmpeg
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          # Le runner pointe ANDROID_NDK_HOME vers son NDK par défaut : on force celui de versions.sh.
+          unset ANDROID_NDK_HOME ANDROID_NDK_ROOT
+          native/build-ffmpeg.sh
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Compilation de l'APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          COMPRESSIT_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          COMPRESSIT_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          COMPRESSIT_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            export COMPRESSIT_KEYSTORE="$RUNNER_TEMP/release.jks"
+            base64 -d <<< "$KEYSTORE_BASE64" > "$COMPRESSIT_KEYSTORE"
+            variant=release
+          else
+            echo "::warning::Secrets de signature absents : APK debug."
+            variant=debug
+          fi
+          ./gradlew --no-daemon "assemble${variant^}"
+
+          apk="$(find app/build/outputs/apk/$variant -name '*.apk' | head -n1)"
+          name="compressit-${GITHUB_REF_NAME//\//-}-$variant.apk"
+          mkdir -p dist && cp "$apk" "dist/$name"
+          echo "APK : $name ($(du -h "dist/$name" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: compressit-apk
+          path: compressit/dist/*.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: compressit-apk
+          path: dist
+      - name: Release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
